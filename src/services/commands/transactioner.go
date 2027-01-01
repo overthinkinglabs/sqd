@@ -1,9 +1,11 @@
 package commands
 
 import (
-	"fmt"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"github.com/overthinkinglabs/sqd/src/models"
 	"github.com/overthinkinglabs/sqd/src/models/displayable_errors"
@@ -46,55 +48,59 @@ func (transactioner *Transactioner) execute(files []string,
 	total := 0
 
 	for _, file := range files {
-		backupPath, err := transactioner.createUniqueBackup(file)
+		// Working on the symlink target keeps the link itself intact when the backup is renamed back.
+		original, err := filepath.EvalSymlinks(file)
 		if err != nil {
-			transactioner.rollbackFiles(backups)
-			return 0, displayable_errors.NewTransactionFailedError(err.Error())
+			return 0, transactioner.rollbackFiles(backups, err)
 		}
 
-		backups = append(backups, fileBackup{original: file, backup: backupPath})
-
-		count, err := mutate(backupPath)
+		backupPath, err := transactioner.createUniqueBackup(original)
 		if err != nil {
-			transactioner.rollbackFiles(backups)
-			return 0, displayable_errors.NewTransactionFailedError(err.Error())
+			return 0, transactioner.rollbackFiles(backups, err)
 		}
 
-		if err := os.Rename(backupPath, file); err != nil {
-			transactioner.rollbackFiles(backups)
-			return 0, displayable_errors.NewTransactionFailedError(err.Error())
+		backups = append(backups, fileBackup{original: original, backup: backupPath})
+		count, err := mutate(original)
+		if err != nil {
+			return 0, transactioner.rollbackFiles(backups, err)
 		}
 
 		total += count
 		stats.Processed++
 	}
 
-	return total, nil
+	return total, transactioner.removeBackups(backups)
 }
 
-// It renames the original file to a uniquely named backup in the same directory. Using os.CreateTemp avoids silently
-// overwriting a pre-existing .sqd_backup file from a previous crashed run.
+// It copies the original file, with its permissions, to a uniquely named backup in the same directory. Using
+// os.CreateTemp avoids silently overwriting a pre-existing .sqd_backup file from a previous crashed run.
 func (transactioner *Transactioner) createUniqueBackup(file string) (string, error) {
-	dir := filepath.Dir(file)
-	tempFile, createErr := os.CreateTemp(dir, ".sqd_backup_*")
-	if createErr != nil {
-		return "", createErr
+	source, err := os.Open(file)
+	if err != nil {
+		return "", err
 	}
 
-	tempName := tempFile.Name()
-	if closeErr := tempFile.Close(); closeErr != nil {
-		_ = os.Remove(tempName)
-		return "", closeErr
-	}
-	if removeErr := os.Remove(tempName); removeErr != nil {
-		return "", removeErr
+	defer func() { _ = source.Close() }()
+
+	info, err := source.Stat()
+	if err != nil {
+		return "", err
 	}
 
-	if renameErr := os.Rename(file, tempName); renameErr != nil {
-		return "", renameErr
+	backup, err := os.CreateTemp(filepath.Dir(file), ".sqd_backup_*")
+	if err != nil {
+		return "", err
 	}
 
-	return tempName, nil
+	_, copyErr := io.Copy(backup, source)
+	chmodErr := backup.Chmod(info.Mode())
+	closeErr := backup.Close()
+	if err := errors.Join(copyErr, chmodErr, closeErr); err != nil {
+		_ = os.Remove(backup.Name())
+		return "", err
+	}
+
+	return backup.Name(), nil
 }
 
 func (transactioner *Transactioner) checkFilesBeforeTransaction(files []string) error {
@@ -111,10 +117,32 @@ func (transactioner *Transactioner) checkFilesBeforeTransaction(files []string) 
 	return nil
 }
 
-func (transactioner *Transactioner) rollbackFiles(backups []fileBackup) {
+func (transactioner *Transactioner) removeBackups(backups []fileBackup) error {
+	errorCollection := models.NewErrorCollection()
 	for _, backup := range backups {
-		if err := os.Rename(backup.backup, backup.original); err != nil {
-			fmt.Fprintf(os.Stderr, "Rollback failed for %s -> %s: %v\n", backup.backup, backup.original, err)
+		if err := os.Remove(backup.backup); err != nil {
+			errorCollection.Add(displayable_errors.NewBackupCleanupError(backup.backup, err))
 		}
 	}
+
+	if errorCollection.HasErrors() {
+		return errorCollection
+	}
+
+	return nil
+}
+
+// Backups are restored from the last to the first, so that a file reached twice (directly and through a symlink)
+// ends with its oldest content. The returned error holds the cause of the rollback and every file not restored.
+func (transactioner *Transactioner) rollbackFiles(backups []fileBackup, cause error) error {
+	errorCollection := models.NewErrorCollection()
+	errorCollection.Add(displayable_errors.NewTransactionFailedError(cause.Error()))
+
+	for _, backup := range slices.Backward(backups) {
+		if err := os.Rename(backup.backup, backup.original); err != nil {
+			errorCollection.Add(displayable_errors.NewRollbackFailedError(backup.original, backup.backup, err))
+		}
+	}
+
+	return errorCollection
 }
