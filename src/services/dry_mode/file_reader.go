@@ -3,7 +3,6 @@ package dry_mode
 import (
 	"errors"
 	"os"
-	"strings"
 
 	"github.com/overthinkinglabs/sqd/src/models/displayable_errors"
 	"github.com/overthinkinglabs/sqd/src/services"
@@ -29,7 +28,7 @@ func (fileReader *FileReader) ValidateAndReadFile(file string) ([]string, error)
 		return nil, fileReader.mapReadError(file, err)
 	}
 
-	return strings.Split(string(data), "\n"), nil
+	return fileReader.utils.SplitLines(string(data)), nil
 }
 
 func (fileReader *FileReader) mapReadError(file string, err error) error {

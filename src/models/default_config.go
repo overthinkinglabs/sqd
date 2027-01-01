@@ -13,6 +13,6 @@ func NewDefaultConfig() *DefaultConfig {
 			ShowStats: true,
 		},
 		FromAliases:         make(map[string]string),
-		MaxFileSizeInMemory: 512,
+		MaxFileSizeInMemory: 64,
 	}
 }

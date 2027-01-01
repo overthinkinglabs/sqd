@@ -41,8 +41,8 @@ func TestLoadConfigReturnsDefaultsWhenMissing(t *testing.T) {
 		t.Error("expected show_stats true by default")
 	}
 
-	if loadedConfig.MaxFileSizeInMemory != 512 {
-		t.Errorf("expected max_file_size_in_memory 512 by default, got %d", loadedConfig.MaxFileSizeInMemory)
+	if loadedConfig.MaxFileSizeInMemory != 64 {
+		t.Errorf("expected max_file_size_in_memory 64 by default, got %d", loadedConfig.MaxFileSizeInMemory)
 	}
 }
 

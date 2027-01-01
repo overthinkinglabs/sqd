@@ -66,7 +66,8 @@ func (processor *Processor) processFileInMemory(
 		return 0, processor.mapFileError(info.Name(), err)
 	}
 
-	lines := strings.Split(string(data), "\n")
+	content := string(data)
+	lines := processor.utils.SplitLines(content)
 	newLines, count, err := processor.transformLines(lines, transformFunc)
 	if err != nil {
 		return 0, err
@@ -74,6 +75,11 @@ func (processor *Processor) processFileInMemory(
 
 	if count == 0 {
 		return 0, nil
+	}
+
+	newContent := strings.Join(newLines, "\n")
+	if len(newLines) > 0 && strings.HasSuffix(content, "\n") {
+		newContent += "\n"
 	}
 
 	if err := file.Truncate(0); err != nil {
@@ -84,7 +90,7 @@ func (processor *Processor) processFileInMemory(
 		return 0, processor.mapFileError(info.Name(), err)
 	}
 
-	if _, err := file.WriteString(strings.Join(newLines, "\n")); err != nil {
+	if _, err := file.WriteString(newContent); err != nil {
 		return 0, processor.mapFileError(info.Name(), err)
 	}
 
@@ -123,10 +129,12 @@ func (processor *Processor) processFileStreaming(
 	writer := bufio.NewWriterSize(tempFile, 1024*1024)
 
 	changedCount := 0
+	hasKeptLines := false
+	hasFinalNewline := false
 	for {
 		rawLine, readErr := reader.ReadString('\n')
 		if len(rawLine) > 0 {
-			hasNewline := strings.HasSuffix(rawLine, "\n")
+			hasFinalNewline = strings.HasSuffix(rawLine, "\n")
 			line := strings.TrimSuffix(rawLine, "\n")
 
 			newLine, changed, keep, transformErr := transformFunc(line)
@@ -143,17 +151,19 @@ func (processor *Processor) processFileStreaming(
 				continue
 			}
 
-			if _, writeErr := writer.WriteString(newLine); writeErr != nil {
-				cleanupTemp()
-				return 0, processor.mapFileError(filename, writeErr)
-			}
-
-			if hasNewline {
+			if hasKeptLines {
 				if _, writeErr := writer.WriteString("\n"); writeErr != nil {
 					cleanupTemp()
 					return 0, processor.mapFileError(filename, writeErr)
 				}
 			}
+
+			if _, writeErr := writer.WriteString(newLine); writeErr != nil {
+				cleanupTemp()
+				return 0, processor.mapFileError(filename, writeErr)
+			}
+
+			hasKeptLines = true
 		}
 
 		if readErr == io.EOF {
@@ -169,6 +179,13 @@ func (processor *Processor) processFileStreaming(
 	if changedCount == 0 {
 		cleanupTemp()
 		return 0, nil
+	}
+
+	if hasKeptLines && hasFinalNewline {
+		if _, err := writer.WriteString("\n"); err != nil {
+			cleanupTemp()
+			return 0, processor.mapFileError(filename, err)
+		}
 	}
 
 	if err := writer.Flush(); err != nil {

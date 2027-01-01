@@ -58,6 +58,15 @@ func (utils *Utils) CanWriteFile(path string) bool {
 	return true
 }
 
+// The newline at the end of the content closes the last line, it does not start an empty one.
+func (utils *Utils) SplitLines(content string) []string {
+	if content == "" {
+		return nil
+	}
+
+	return strings.Split(strings.TrimSuffix(content, "\n"), "\n")
+}
+
 func (utils *Utils) printLineCountMessage(count int, action string) {
 	if count == 1 {
 		fmt.Printf("1 line %s\n", action)

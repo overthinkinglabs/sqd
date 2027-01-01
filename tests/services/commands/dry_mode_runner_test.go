@@ -4,9 +4,11 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/overthinkinglabs/sqd/src/models"
+	"github.com/overthinkinglabs/sqd/src/services/dry_mode"
 	"github.com/overthinkinglabs/sqd/tests/mock"
 )
 
@@ -92,5 +94,33 @@ func TestValidateReadOnlyFileSucceeds(t *testing.T) {
 
 	if stats.Skipped != 0 {
 		t.Errorf("expected 0 skipped, got %d", stats.Skipped)
+	}
+}
+
+func TestDryModeReadsTheSameLinesAsUpdate(t *testing.T) {
+	cwd, _ := os.Getwd()
+	file := filepath.Join(cwd, "dry_lines.txt")
+	defer os.Remove(file)
+
+	expectedLines := map[string][]string{
+		"":       {},
+		"\n":     {""},
+		"a\nb":   {"a", "b"},
+		"a\nb\n": {"a", "b"},
+		"a\n\n":  {"a", ""},
+	}
+
+	fileReader := dry_mode.NewFileReader(mock.NewUtils())
+	for content, expected := range expectedLines {
+		os.WriteFile(file, []byte(content), 0o644)
+
+		lines, err := fileReader.ValidateAndReadFile(file)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if !slices.Equal(lines, expected) {
+			t.Errorf("lines of %q: got %q, want %q", content, lines, expected)
+		}
 	}
 }
