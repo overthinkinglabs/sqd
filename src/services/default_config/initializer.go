@@ -9,13 +9,11 @@ import (
 )
 
 type Initializer struct {
-	defaultConfig *models.DefaultConfig
-	loader        *Loader
+	loader *Loader
 }
 
-func NewInitializer(defaultConfig *models.DefaultConfig, loader *Loader) *Initializer {
+func NewInitializer(loader *Loader) *Initializer {
 	return &Initializer{
-		defaultConfig,
 		loader,
 	}
 }
@@ -40,7 +38,7 @@ func (initializer *Initializer) InitConfig() (string, bool, error) {
 	"from_aliases": {},
 	"max_file_size_in_memory": %d
 }
-`, initializer.defaultConfig.MaxFileSizeInMemory)
+`, models.NewDefaultConfig().MaxFileSizeInMemory)
 
 	return fullPath, true, os.WriteFile(fullPath, []byte(defaultConfigJSON), 0o644)
 }

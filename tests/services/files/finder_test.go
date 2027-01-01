@@ -160,28 +160,21 @@ func TestFindFilesIncludesWalkErrorInCollection(t *testing.T) {
 	}
 }
 
-func TestLargeLogFilesAreProcessedInChunks(t *testing.T) {
-	tmpDir := t.TempDir()
-	logFile := filepath.Join(tmpDir, "large.log")
+func TestLargeLogFilesAreTreatedAsText(t *testing.T) {
+	logFile := filepath.Join(t.TempDir(), "large.log")
 
-	defaultConfig := models.NewDefaultConfig()
-	maxInMemorySize := int64(defaultConfig.MaxFileSizeInMemory) * 1024 * 1024
-
-	// Write a text header so the file is recognised as text, then extend it with a sparse tail beyond the in-memory
-	// threshold. This keeps the test fast while still exercising a file size larger than the streaming threshold.
+	// Only the header is written, the rest of the file is sparse to keep the test fast.
 	header := bytes.Repeat([]byte{'a'}, 9000)
 	if err := os.WriteFile(logFile, header, 0o644); err != nil {
 		t.Fatalf("failed to create log file: %v", err)
 	}
 
-	if err := os.Truncate(logFile, maxInMemorySize+1); err != nil {
-		t.Fatalf("failed to truncate log file: %v", err)
+	if err := os.Truncate(logFile, 200*1024*1024); err != nil {
+		t.Fatalf("failed to extend log file: %v", err)
 	}
 
-	ignoreList := files.NewIgnoreList()
-	finder := files.NewFinder(ignoreList)
-
+	finder := files.NewFinder(files.NewIgnoreList())
 	if !finder.IsTextFile(logFile) {
-		t.Errorf("log file larger than %d bytes should still be treated as text and processed in chunks", maxInMemorySize)
+		t.Error("large log file should be treated as text")
 	}
 }

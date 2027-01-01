@@ -9,14 +9,10 @@ import (
 	"github.com/overthinkinglabs/sqd/src/models"
 )
 
-type Loader struct {
-	defaultConfig *models.DefaultConfig
-}
+type Loader struct{}
 
-func NewLoader(defaultConfig *models.DefaultConfig) *Loader {
-	return &Loader{
-		defaultConfig: defaultConfig,
-	}
+func NewLoader() *Loader {
+	return &Loader{}
 }
 
 func (loader *Loader) expandTilde(path string) string {
@@ -42,7 +38,8 @@ func (loader *Loader) configPath() string {
 }
 
 func (loader *Loader) LoadConfig() (*models.DefaultConfig, error) {
-	config := loader.defaultConfig
+	config := models.NewDefaultConfig()
+
 	configFile := loader.configPath()
 	data, err := os.ReadFile(configFile)
 	if err != nil {

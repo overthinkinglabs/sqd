@@ -21,12 +21,8 @@ func NewWarner(input io.Reader) *Warner {
 	return &Warner{input: bufio.NewReader(input)}
 }
 
-func (warner *Warner) Warn(message string) {
-	fmt.Fprintf(os.Stderr, "%sWARNING: %s%s\n", yellowEscape, message, resetEscape)
-}
-
 func (warner *Warner) Confirm(message string) (bool, error) {
-	warner.Warn(message)
+	fmt.Fprintf(os.Stderr, "%sWARNING: %s%s\n", yellowEscape, message, resetEscape)
 	fmt.Fprintf(os.Stderr, "%sProceed? [y/N]: %s", yellowEscape, resetEscape)
 
 	answer, readErr := warner.input.ReadString('\n')

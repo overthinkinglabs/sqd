@@ -23,23 +23,23 @@ func NewDeleter(processor *files.Processor, utils *services.Utils, lineReader *L
 }
 
 func (deleter *Deleter) Single(file string, pattern *regexp.Regexp, negate bool) (int, error) {
-	return deleter.processor.ProcessFile(file, func(line string) (string, bool, bool, error) {
+	return deleter.processor.ProcessFile(file, func(line string) (string, bool, bool) {
 		if deleter.lineReader.MatchesCondition(line, pattern, negate) {
-			return "", true, false, nil
+			return "", true, false
 		}
 
-		return line, false, true, nil
+		return line, false, true
 	})
 }
 
 func (deleter *Deleter) Batch(file string, deletions []models.Deletion) (int, error) {
-	return deleter.processor.ProcessFile(file, func(line string) (string, bool, bool, error) {
+	return deleter.processor.ProcessFile(file, func(line string) (string, bool, bool) {
 		for _, deletion := range deletions {
 			if deleter.lineReader.MatchesCondition(line, deletion.Pattern, deletion.Negate) {
-				return "", true, false, nil
+				return "", true, false
 			}
 		}
 
-		return line, false, true, nil
+		return line, false, true
 	})
 }

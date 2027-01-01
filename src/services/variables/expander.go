@@ -88,7 +88,12 @@ func isIdentifierContinue(char byte) bool {
 	return isIdentifierStart(char) || (char >= '0' && char <= '9')
 }
 
-func (expander *Expander) writeReplacement(result *strings.Builder, name string, braced bool, variables map[string]string) {
+func (expander *Expander) writeReplacement(
+	result *strings.Builder,
+	name string,
+	braced bool,
+	variables map[string]string,
+) {
 	if value, ok := variables[name]; ok {
 		result.WriteString(value)
 		return

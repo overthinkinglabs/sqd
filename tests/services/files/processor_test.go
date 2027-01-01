@@ -27,7 +27,7 @@ func TestProcessFileStreamingFollowsSymlink(t *testing.T) {
 	defaultConfig.MaxFileSizeInMemory = 0
 	processor := files.NewProcessor(defaultConfig, services.NewUtils(defaultConfig))
 
-	replaceLine := func(string) (string, bool, bool, error) { return "CHANGED", true, true, nil }
+	replaceLine := func(string) (string, bool, bool) { return "CHANGED", true, true }
 	if _, err := processor.ProcessFile(link, replaceLine); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

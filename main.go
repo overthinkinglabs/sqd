@@ -264,13 +264,13 @@ func registerCommonFlags(flagSet *flag.FlagSet, variables map[string]string, def
 	return commonFlags{transaction: transactionFlag, queryFile: queryFile, useEnv: useEnvFlag}
 }
 
-func handleInitCommand(defaultConfig *models.DefaultConfig, loader *default_config.Loader, errorHandler *services.ErrorHandler) {
+func handleInitCommand(loader *default_config.Loader, errorHandler *services.ErrorHandler) {
 	cwd, err := os.Getwd()
 	if err != nil {
 		handleError(errorHandler, err)
 	}
 
-	initializer := default_config.NewInitializer(defaultConfig, loader)
+	initializer := default_config.NewInitializer(loader)
 
 	configPath, configCreated, ignorePath, ignoreCreated, err := initializer.InitResult(cwd)
 	if err != nil {
@@ -290,7 +290,12 @@ func handleInitCommand(defaultConfig *models.DefaultConfig, loader *default_conf
 	}
 }
 
-func handleDryModeCommand(args []string, warner *services.Warner, errorHandler *services.ErrorHandler, defaultConfig *models.DefaultConfig) {
+func handleDryModeCommand(
+	args []string,
+	warner *services.Warner,
+	errorHandler *services.ErrorHandler,
+	defaultConfig *models.DefaultConfig,
+) {
 	dryFlagSet := flag.NewFlagSet("dry", flag.ExitOnError)
 	completeFlag := dryFlagSet.Bool("complete", false, "Show file names with modified lines")
 	dryFlagSet.BoolVar(completeFlag, "c", false, "Show file names with modified lines")
@@ -353,11 +358,10 @@ func handleDryModeCommand(args []string, warner *services.Warner, errorHandler *
 func main() {
 	errorHandler := services.NewErrorHandler()
 	warner := services.NewWarner(os.Stdin)
-	defaultConfig := models.NewDefaultConfig()
-	loader := default_config.NewLoader(defaultConfig)
+	loader := default_config.NewLoader()
 
 	if len(os.Args) > 1 && os.Args[1] == "init" {
-		handleInitCommand(defaultConfig, loader, errorHandler)
+		handleInitCommand(loader, errorHandler)
 		return
 	}
 
@@ -466,7 +470,16 @@ func main() {
 
 	sql := strings.Join(flag.Args(), " ")
 
-	if err := executeQuery(sql, definedVariables, *common.transaction, false, false, outputFormat, defaultConfig, *common.useEnv); err != nil {
+	if err := executeQuery(
+		sql,
+		definedVariables,
+		*common.transaction,
+		false,
+		false,
+		outputFormat,
+		defaultConfig,
+		*common.useEnv,
+	); err != nil {
 		handleError(errorHandler, err)
 	}
 }

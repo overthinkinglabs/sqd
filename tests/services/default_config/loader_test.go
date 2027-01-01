@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/overthinkinglabs/sqd/tests/mock"
+	"github.com/overthinkinglabs/sqd/src/services/default_config"
 )
 
 func writeConfigFile(t *testing.T, configDir string, content string) {
@@ -27,7 +27,7 @@ func TestLoadConfigReturnsDefaultsWhenMissing(t *testing.T) {
 	os.Setenv("HOME", tmpDir)
 	defer os.Setenv("HOME", homeDir)
 
-	loader := mock.NewLoader()
+	loader := default_config.NewLoader()
 	loadedConfig, err := loader.LoadConfig()
 	if err != nil {
 		t.Fatalf("expected no error for missing config, got %v", err)
@@ -60,7 +60,7 @@ func TestLoadConfigReadsGlobalFile(t *testing.T) {
 	}`
 	writeConfigFile(t, filepath.Join(tmpDir, ".config", "sqd"), content)
 
-	loader := mock.NewLoader()
+	loader := default_config.NewLoader()
 	loadedConfig, err := loader.LoadConfig()
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
@@ -92,7 +92,7 @@ func TestLoadConfigReturnsErrorForInvalidJSON(t *testing.T) {
 
 	writeConfigFile(t, filepath.Join(tmpDir, ".config", "sqd"), "not json")
 
-	loader := mock.NewLoader()
+	loader := default_config.NewLoader()
 	_, err := loader.LoadConfig()
 	if err == nil {
 		t.Error("expected error for invalid JSON")
