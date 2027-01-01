@@ -51,8 +51,7 @@ which can inject unintended values into UPDATE and DELETE operations.`
 
 const fileQueryWarningMessage = "Executing queries from a file can run UPDATE and DELETE operations. Only use files from a trusted source."
 
-func confirmOrAbort(message string, errorHandler *services.ErrorHandler) {
-	warner := services.NewWarner(os.Stdin)
+func confirmOrAbort(message string, warner *services.Warner, errorHandler *services.ErrorHandler) {
 	proceed, confirmErr := warner.Confirm(message)
 	if confirmErr != nil {
 		handleError(errorHandler, confirmErr)
@@ -291,7 +290,7 @@ func handleInitCommand(defaultConfig *models.DefaultConfig, loader *default_conf
 	}
 }
 
-func handleDryModeCommand(args []string, errorHandler *services.ErrorHandler, defaultConfig *models.DefaultConfig) {
+func handleDryModeCommand(args []string, warner *services.Warner, errorHandler *services.ErrorHandler, defaultConfig *models.DefaultConfig) {
 	dryFlagSet := flag.NewFlagSet("dry", flag.ExitOnError)
 	completeFlag := dryFlagSet.Bool("complete", false, "Show file names with modified lines")
 	dryFlagSet.BoolVar(completeFlag, "c", false, "Show file names with modified lines")
@@ -304,11 +303,11 @@ func handleDryModeCommand(args []string, errorHandler *services.ErrorHandler, de
 	}
 
 	if *common.useEnv {
-		confirmOrAbort(useEnvWarningMessage, errorHandler)
+		confirmOrAbort(useEnvWarningMessage, warner, errorHandler)
 	}
 
 	if *common.queryFile != "" {
-		confirmOrAbort(fileQueryWarningMessage, errorHandler)
+		confirmOrAbort(fileQueryWarningMessage, warner, errorHandler)
 		if err := executeQueriesFromFile(
 			*common.queryFile,
 			definedVariables,
@@ -353,6 +352,7 @@ func handleDryModeCommand(args []string, errorHandler *services.ErrorHandler, de
 
 func main() {
 	errorHandler := services.NewErrorHandler()
+	warner := services.NewWarner(os.Stdin)
 	defaultConfig := models.NewDefaultConfig()
 	loader := default_config.NewLoader(defaultConfig)
 
@@ -367,7 +367,7 @@ func main() {
 	}
 
 	if len(os.Args) > 1 && os.Args[1] == "dry" {
-		handleDryModeCommand(os.Args[2:], errorHandler, defaultConfig)
+		handleDryModeCommand(os.Args[2:], warner, errorHandler, defaultConfig)
 		return
 	}
 
@@ -401,11 +401,11 @@ func main() {
 	}
 
 	if *common.useEnv {
-		confirmOrAbort(useEnvWarningMessage, errorHandler)
+		confirmOrAbort(useEnvWarningMessage, warner, errorHandler)
 	}
 
 	if *common.queryFile != "" {
-		confirmOrAbort(fileQueryWarningMessage, errorHandler)
+		confirmOrAbort(fileQueryWarningMessage, warner, errorHandler)
 		if err := executeQueriesFromFile(
 			*common.queryFile,
 			definedVariables,

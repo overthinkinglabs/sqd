@@ -14,11 +14,11 @@ const (
 )
 
 type Warner struct {
-	input io.Reader
+	input *bufio.Reader
 }
 
 func NewWarner(input io.Reader) *Warner {
-	return &Warner{input: input}
+	return &Warner{input: bufio.NewReader(input)}
 }
 
 func (warner *Warner) Warn(message string) {
@@ -29,7 +29,7 @@ func (warner *Warner) Confirm(message string) (bool, error) {
 	warner.Warn(message)
 	fmt.Fprintf(os.Stderr, "%sProceed? [y/N]: %s", yellowEscape, resetEscape)
 
-	answer, readErr := bufio.NewReader(warner.input).ReadString('\n')
+	answer, readErr := warner.input.ReadString('\n')
 	if readErr != nil && readErr != io.EOF {
 		return false, readErr
 	}

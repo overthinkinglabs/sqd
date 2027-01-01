@@ -97,7 +97,13 @@ func (processor *Processor) processFileStreaming(
 	sourceInfo os.FileInfo,
 	transformFunc func(string) (string, bool, bool, error),
 ) (int, error) {
-	tempFile, err := os.CreateTemp(filepath.Dir(filename), ".sqd_proc_*")
+	// Renaming over a symlink would replace the link and leave its target unchanged.
+	targetPath, err := filepath.EvalSymlinks(filename)
+	if err != nil {
+		return 0, processor.mapFileError(filename, err)
+	}
+
+	tempFile, err := os.CreateTemp(filepath.Dir(targetPath), ".sqd_proc_*")
 	if err != nil {
 		return 0, processor.mapFileError(filename, err)
 	}
@@ -175,7 +181,7 @@ func (processor *Processor) processFileStreaming(
 		return 0, processor.mapFileError(filename, err)
 	}
 
-	if err := os.Rename(tempName, filename); err != nil {
+	if err := os.Rename(tempName, targetPath); err != nil {
 		_ = os.Remove(tempName)
 		return 0, processor.mapFileError(filename, err)
 	}

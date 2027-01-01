@@ -40,3 +40,18 @@ func TestWarnerConfirmAbortsOnNo(t *testing.T) {
 		}
 	}
 }
+
+func TestWarnerConfirmReadsOneAnswerPerQuestion(t *testing.T) {
+	warner := services.NewWarner(strings.NewReader("y\ny\n"))
+
+	for range 2 {
+		proceed, err := warner.Confirm("test message")
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if !proceed {
+			t.Error("each confirmation should read its own answer")
+		}
+	}
+}
