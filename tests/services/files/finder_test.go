@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"bytes"
 	"errors"
 	"os"
 	"path/filepath"
@@ -156,5 +157,24 @@ func TestFindFilesIncludesWalkErrorInCollection(t *testing.T) {
 
 	if !found {
 		t.Errorf("should contain walk error in error collection")
+	}
+}
+
+func TestLargeLogFilesAreTreatedAsText(t *testing.T) {
+	logFile := filepath.Join(t.TempDir(), "large.log")
+
+	// Only the header is written, the rest of the file is sparse to keep the test fast.
+	header := bytes.Repeat([]byte{'a'}, 9000)
+	if err := os.WriteFile(logFile, header, 0o644); err != nil {
+		t.Fatalf("failed to create log file: %v", err)
+	}
+
+	if err := os.Truncate(logFile, 200*1024*1024); err != nil {
+		t.Fatalf("failed to extend log file: %v", err)
+	}
+
+	finder := files.NewFinder(files.NewIgnoreList())
+	if !finder.IsTextFile(logFile) {
+		t.Error("large log file should be treated as text")
 	}
 }

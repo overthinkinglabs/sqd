@@ -1,8 +1,11 @@
 package default_config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/overthinkinglabs/sqd/src/models"
 )
 
 type Initializer struct {
@@ -27,14 +30,15 @@ func (initializer *Initializer) InitConfig() (string, bool, error) {
 		return fullPath, false, nil
 	}
 
-	defaultConfigJSON := `{
-		"output": {
-			"color": "blue",
-			"show_stats": true
-		},
-		"from_aliases": {}
-	}
-	`
+	defaultConfigJSON := fmt.Sprintf(`{
+	"output": {
+		"color": "blue",
+		"show_stats": true
+	},
+	"from_aliases": {},
+	"max_file_size_in_memory": %d
+}
+`, models.NewDefaultConfig().MaxFileSizeInMemory)
 
 	return fullPath, true, os.WriteFile(fullPath, []byte(defaultConfigJSON), 0o644)
 }

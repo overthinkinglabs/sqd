@@ -40,6 +40,10 @@ func TestLoadConfigReturnsDefaultsWhenMissing(t *testing.T) {
 	if !loadedConfig.Output.ShowStats {
 		t.Error("expected show_stats true by default")
 	}
+
+	if loadedConfig.MaxFileSizeInMemory != 64 {
+		t.Errorf("expected max_file_size_in_memory 64 by default, got %d", loadedConfig.MaxFileSizeInMemory)
+	}
 }
 
 func TestLoadConfigReadsGlobalFile(t *testing.T) {
@@ -51,7 +55,8 @@ func TestLoadConfigReadsGlobalFile(t *testing.T) {
 
 	content := `{
 		"output": {"color": "green", "show_stats": false},
-		"from_aliases": {"md": "*.md"}
+		"from_aliases": {"md": "*.md"},
+		"max_file_size_in_memory": 1024
 	}`
 	writeConfigFile(t, filepath.Join(tmpDir, ".config", "sqd"), content)
 
@@ -71,6 +76,10 @@ func TestLoadConfigReadsGlobalFile(t *testing.T) {
 
 	if loadedConfig.FromAliases["md"] != "*.md" {
 		t.Errorf("expected md alias *.md, got %s", loadedConfig.FromAliases["md"])
+	}
+
+	if loadedConfig.MaxFileSizeInMemory != 1024 {
+		t.Errorf("expected max_file_size_in_memory 1024 from config, got %d", loadedConfig.MaxFileSizeInMemory)
 	}
 }
 

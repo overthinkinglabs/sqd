@@ -30,7 +30,8 @@ Run `sqd init` to create the global configuration file at `~/.config/sqd/config.
   },
   "from_aliases": {
     "obsidian": "/home/user/Documents/obsidian"
-  }
+  },
+  "max_file_size_in_memory": 64
 }
 ```
 
@@ -41,6 +42,8 @@ Run `sqd init` to create the global configuration file at `~/.config/sqd/config.
     ```bash
     sqd 'SELECT content FROM obsidian WHERE content LIKE "- [ ]%"'
     ```
+
+- `max_file_size_in_memory`: maximum size, in MB, of the files that `UPDATE` and `DELETE` rewrite in memory (default `64`). Larger files are processed line by line and replaced with a new file, so hard links to them keep the old content.
 
 **N.B.** Aliases also work as prefixes. If `"notes": "/home/user/Documents/notes"` is defined, `FROM notes/*.md` resolves to `/home/user/Documents/notes/*.md`.
 
@@ -118,9 +121,17 @@ sqd 'SELECT content FROM *.md WHERE content LIKE "- [ ]%" ORDER BY content LIMIT
 ## Flags
 
 - `-f`, `--file`: Runs all queries from a file. Useful for refactoring and repetitive tasks.
+- `-ue`, `--use-env`: Expand `$VAR` and `${VAR}` from environment variables when they are not defined with `--var`. Without this flag they are left unchanged.
 - `-t`, `--transaction`: Apply changes atomically. If any operation fails, all changes are rolled back.
 - `--json`: Print `SELECT` and `COUNT` results as JSON.
 - `--csv`: Print `SELECT` and `COUNT` results as CSV.
+
+`--file` and `--use-env` ask for confirmation before running, even in dry mode. In scripts, pipe one answer for each of them:
+
+```bash
+echo y | sqd -f queries.sql
+printf 'y\ny\n' | sqd --use-env -f queries.sql
+```
 
 ## Dry Mode
 
